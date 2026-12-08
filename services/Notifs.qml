@@ -200,15 +200,44 @@ Singleton {
         }
     }
 
+    function clearAll(): void {
+        const toRemove = root.list.slice();
+        if (toRemove.length === 0)
+            return;
+
+        root.list = [];
+        if (root.loaded) {
+            saveTimer.stop();
+            storage.setText("[]");
+        }
+
+        for (const notif of toRemove)
+            notif.disposeDetached();
+    }
+
+    function clearApp(appName: string): void {
+        const kept = [];
+        const removed = [];
+        for (const notif of root.list) {
+            if (notif.appName === appName)
+                removed.push(notif);
+            else
+                kept.push(notif);
+        }
+        if (removed.length === 0)
+            return;
+
+        root.list = kept;
+        for (const notif of removed)
+            notif.disposeDetached();
+    }
+
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "clearNotifs"
         description: "Clear all notifications"
-        onPressed: {
-            for (const notif of root.list.slice())
-                notif.close();
-        }
+        onPressed: root.clearAll()
     }
 
     // qmllint disable unresolved-type
@@ -223,8 +252,7 @@ Singleton {
 
     IpcHandler {
         function clear(): void {
-            for (const notif of root.list.slice())
-                notif.close();
+            root.clearAll();
         }
 
         function isDndEnabled(): bool {

@@ -611,7 +611,7 @@ def setup_qml_services():
     if not dest_dir.exists():
         dest_dir.mkdir(parents=True, exist_ok=True)
     
-    files = ["Ocr.qml", "Colours.qml", "Wallpapers.qml", "Weather.qml", "Audio.qml", "Visibilities.qml", "Hypr.qml"]
+    files = ["Colours.qml", "Wallpapers.qml", "Weather.qml", "Audio.qml", "Visibilities.qml", "Hypr.qml"]
     for f in files:
         if f == "Visibilities.qml":
             (dest_dir / f).write_text('''pragma Singleton
@@ -651,7 +651,6 @@ QtObject {
 
     qmldir_content = """module qs.services
 singleton Audio 1.0 Audio.qml
-singleton Ocr 1.0 Ocr.qml
 singleton Colours 1.0 Colours.qml
 singleton Wallpapers 1.0 Wallpapers.qml
 singleton Weather 1.0 Weather.qml
@@ -1470,73 +1469,6 @@ def test_t1_r4_control_center_toggles(ricing_suite):
     assert "wlsunset" in log_content
 
 
-# --- R6: Screen OCR ---
-def test_t1_r6_ocr_start_ocr(ricing_suite):
-    engine = ricing_suite["engine"]
-    ocr = engine.singletonInstance("qs.services", "Ocr")
-    ocrProcess = get_property(engine, ocr, "ocrProcess").toQObject()
-    ocrProcess.setProperty("skip_run", True)
-    screenshotProcess = get_property(engine, ocr, "screenshotProcess").toQObject()
-    screenshotProcess.setProperty("skip_run", True)
-    call_method(engine, ocr, "startOcr")
-    assert get_property(engine, ocr, "running").toVariant() is True
-
-def test_t1_r6_ocr_capture_success(ricing_suite, qapp):
-    engine = ricing_suite["engine"]
-    ocr = engine.singletonInstance("qs.services", "Ocr")
-    
-    pathlib.Path("/tmp/mock_ocr_text.txt").write_text("Hello Screen Text")
-    call_method(engine, ocr, "startOcr")
-    qapp.processEvents()
-    
-    screenshotProcess = get_property(engine, ocr, "screenshotProcess").toQObject()
-    screenshotProcess.setProperty("running", True)
-    qapp.processEvents()
-    
-    ocrProcess = get_property(engine, ocr, "ocrProcess").toQObject()
-    ocrProcess.setProperty("running", True)
-    qapp.processEvents()
-    
-    assert get_property(engine, ocr, "ocrText").toVariant() == "Hello Screen Text"
-    assert get_property(engine, ocr, "running").toVariant() is False
-
-def test_t1_r6_ocr_error_handling(ricing_suite, qapp):
-    engine = ricing_suite["engine"]
-    ocr = engine.singletonInstance("qs.services", "Ocr")
-    
-    pathlib.Path("/tmp/mock_ocr_text.txt").write_text("")
-    call_method(engine, ocr, "startOcr")
-    qapp.processEvents()
-    
-    screenshotProcess = get_property(engine, ocr, "screenshotProcess").toQObject()
-    screenshotProcess.setProperty("running", True)
-    qapp.processEvents()
-    
-    ocrProcess = get_property(engine, ocr, "ocrProcess").toQObject()
-    ocrProcess.setProperty("running", True)
-    qapp.processEvents()
-    
-    assert get_property(engine, ocr, "ocrText").toVariant() == ""
-    assert "No text detected" in get_property(engine, ocr, "lastError").toVariant()
-
-def test_t2_r6_ocr_screenshot_cancelled(ricing_suite, qapp):
-    engine = ricing_suite["engine"]
-    ocr = engine.singletonInstance("qs.services", "Ocr")
-    
-    screenshotProcess = get_property(engine, ocr, "screenshotProcess").toQObject()
-    screenshotProcess.setProperty("skip_run", True)
-    screenshotProcess.setProperty("exitCode", 1)
-    
-    call_method(engine, ocr, "startOcr")
-    qapp.processEvents()
-    
-    screenshotProcess.setProperty("running", False)
-    qapp.processEvents()
-    
-    assert get_property(engine, ocr, "running").toVariant() is False
-    assert "cancelled or failed" in get_property(engine, ocr, "lastError").toVariant()
-
-
 # ==========================================
 # TIER 2 tests (Boundary & Corner Cases): >=5 per feature (total >=30 tests)
 # ==========================================
@@ -1724,21 +1656,6 @@ def test_t2_r4_control_center_rapid_toggle(ricing_suite):
     for _ in range(10):
         call_method(engine, cc, "toggleAmbientTemp")
     assert cc is not None
-
-
-# --- R6: Screen OCR ---
-def test_t2_r6_ocr_resets(ricing_suite):
-    engine = ricing_suite["engine"]
-    ocr = engine.singletonInstance("qs.services", "Ocr")
-    set_property(engine, ocr, "ocrText", "old")
-    set_property(engine, ocr, "lastError", "old")
-    
-    ocrProcess = get_property(engine, ocr, "ocrProcess").toQObject()
-    ocrProcess.setProperty("skip_run", True)
-    
-    call_method(engine, ocr, "startOcr")
-    assert get_property(engine, ocr, "ocrText").toVariant() == ""
-    assert get_property(engine, ocr, "lastError").toVariant() == ""
 
 
 # ==========================================

@@ -13,6 +13,9 @@ QtObject {
 
     property bool popup
     property bool closed
+    property bool _detached: false
+    property bool _dismissed: false
+    property bool _destroying: false
     property var locks: new Set()
     property int lockCount: 0
 
@@ -222,19 +225,55 @@ QtObject {
             updateTimeStr();
     }
 
+    function _destroyOnce(): void {
+        if (_destroying)
+            return;
+        _destroying = true;
+        Qt.callLater(() => destroy());
+    }
+
+    function _dismissOnce(): void {
+        if (_dismissed)
+            return;
+        _dismissed = true;
+        if (notification) {
+            const n = notification;
+            notification = null;
+            n.dismiss();
+        }
+    }
+
+    function disposeDetached(): void {
+        _detached = true;
+        popup = false;
+        closed = true;
+        dummyImageLoader.active = false;
+        _dismissOnce();
+        if (locks.size === 0)
+            _destroyOnce();
+    }
+
     function unlock(item: Item): void {
         locks.delete(item);
         lockCount = locks.size;
+        if (_detached) {
+            if (locks.size === 0)
+                _destroyOnce();
+            return;
+        }
         if (closed)
             close();
     }
 
     function close(): void {
+        if (_detached)
+            return;
         closed = true;
+        popup = false;
         if (locks.size === 0 && Notifs.list.includes(this)) {
             Notifs.list = Notifs.list.filter(n => n !== this);
-            notification?.dismiss();
-            Qt.callLater(() => destroy());
+            _dismissOnce();
+            _destroyOnce();
         }
     }
 

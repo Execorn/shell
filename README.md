@@ -28,8 +28,8 @@ This repository is **Execorn's** high-performance fork of [caelestia-dots/shell]
   - **Newsfeed Drawer**: Bottom-sliding RSS and tech news reader panel.
 - **Extended Nexus Settings Suite**:
   - Adds dedicated settings pages for **Display** (multi-monitor layout, resolution, refresh rate, and revert safety timer), **Wallpaper & Style** (Material You palette & theme customization), **Plugins**, **System Updates** (`caelestia-upgrade.service`), **Audio**, **Bluetooth**, **Network**, and **Weather** (Open-Meteo live geocoding search).
-- **Screen OCR & Area Picker**:
-  - Provides interactive region capture (`slurp` + `grim`) with two-stage `tesseract` OCR extraction (`caelestia shell ocr`) and area screenshot capture (`caelestia shell picker`).
+- **Area Picker**:
+  - Provides interactive area screenshot capture (`caelestia shell picker`).
 - **Hyprland `0.56+` Native Lua Support**:
   - Translates window, workspace, layout, and keybind dispatches to native Hyprland `hl.*` Lua calls when `Hyprland.usingLua` is active, and includes column-aware autotiling.
 
@@ -40,7 +40,7 @@ This repository is **Execorn's** high-performance fork of [caelestia-dots/shell]
 | `shell.qml` | Root Quickshell entry point and lazy loader orchestration |
 | `plugin/src/Caelestia/` | C++20 Qt6 QML plugins (`Blobs`, `Components`, `Config`, `Images`, `Internal`, `Models`, `Services`) |
 | `modules/` | QML UI modules (`bar`, `dashboard`, `drawers`, `launcher`, `lock`, `newsfeed`, `nexus`, `notifications`, `osd`, `overview`, `session`, `sidebar`, `utilities`, `windowinfo`, `cheatsheet`, `areapicker`, `background`) |
-| `services/` | QML singleton services (`Audio`, `Bluez`, `Brightness`, `Colours`, `GameMode`, `Hypr`, `NetworkUsage`, `Nmcli`, `Notifs`, `Ocr`, `Players`, `Recorder`, `ScreenTemp`, `VPN`, `Wallpapers`, `Weather`) |
+| `services/` | QML singleton services (`Audio`, `Bluez`, `Brightness`, `Colours`, `GameMode`, `Hypr`, `NetworkUsage`, `Nmcli`, `Notifs`, `Players`, `Recorder`, `ScreenTemp`, `VPN`, `Wallpapers`, `Weather`) |
 | `components/` | Reusable Material 3 QML controls, containers, image caches, and shader effects |
 | `scripts/` | Theme application (`apply-theme.py`), `wwal` integration (`wwal-helper.py`), and QML linting (`qml-lint-conventions.py`) |
 | `tests/` | PySide6 offscreen QML and Python integration test suite |
@@ -68,7 +68,7 @@ This repository is **Execorn's** high-performance fork of [caelestia-dots/shell]
 | - Spatial CPU Cull   |      | - DCT Downsampling   |      | - PipeWire HW Routing|
 | - GPU AABB Early-out |      | - 15-bit Stack Hist  |      | - EasyEffects Sync   |
 | - smin Domain Filter |      | - 64 MiB LRU Disk    |      | - Live Open-Meteo    |
-| - Discard Overdraw   |      |   Thumbnail Cache    |      | - Tesseract OCR      |
+| - Discard Overdraw   |      |   Thumbnail Cache    |      |                      |
 +----------------------+      +----------------------+      +----------------------+
                                           ^
                                           | Palette & Slideshow IPC
