@@ -40,9 +40,7 @@ Item {
         root.lastSink = Audio.sink;
         root.volume = Audio.volume;
         root.muted = Audio.muted;
-        Qt.callLater(() => {
-            root.sinkSwitching = false;
-        });
+        sinkSwitchTimer.restart();
     }
 
     function syncSourceSnapshot(): void {
@@ -50,9 +48,21 @@ Item {
         root.lastSource = Audio.source;
         root.sourceVolume = Audio.sourceVolume;
         root.sourceMuted = Audio.sourceMuted;
-        Qt.callLater(() => {
-            root.sourceSwitching = false;
-        });
+        sourceSwitchTimer.restart();
+    }
+
+    Timer {
+        id: sinkSwitchTimer
+
+        interval: 150
+        onTriggered: root.sinkSwitching = false
+    }
+
+    Timer {
+        id: sourceSwitchTimer
+
+        interval: 150
+        onTriggered: root.sourceSwitching = false
     }
 
     onHoveredChanged: {
@@ -109,6 +119,8 @@ Item {
                 root.syncSinkSnapshot();
                 return;
             }
+            if (root.muted === Audio.muted)
+                return;
             root.muted = Audio.muted;
             root.show();
         }
@@ -118,6 +130,8 @@ Item {
                 root.syncSinkSnapshot();
                 return;
             }
+            if (Math.abs(root.volume - Audio.volume) < 0.001)
+                return;
             root.volume = Audio.volume;
             root.show();
         }
@@ -127,6 +141,8 @@ Item {
                 root.syncSourceSnapshot();
                 return;
             }
+            if (root.sourceMuted === Audio.sourceMuted)
+                return;
             root.sourceMuted = Audio.sourceMuted;
             if (root.Config.osd.enableMicrophone)
                 root.show();
@@ -137,6 +153,8 @@ Item {
                 root.syncSourceSnapshot();
                 return;
             }
+            if (Math.abs(root.sourceVolume - Audio.sourceVolume) < 0.001)
+                return;
             root.sourceVolume = Audio.sourceVolume;
             if (root.Config.osd.enableMicrophone)
                 root.show();
@@ -179,22 +197,31 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
 
-        active: root.shouldBeActive || root.visible
+        active: Config.osd.enabled
+        visible: root.visible
+
+        function loadContent(): void {
+            setSource("Content.qml", {
+                monitor: root.monitor,
+                visibilities: root.visibilities,
+                volume: root.volume,
+                muted: root.muted,
+                sourceVolume: root.sourceVolume,
+                sourceMuted: root.sourceMuted,
+                brightness: root.brightness
+            });
+        }
+
+        Component.onCompleted: {
+            if (active)
+                loadContent();
+        }
 
         onActiveChanged: {
-            if (active) {
-                setSource("Content.qml", {
-                    monitor: root.monitor,
-                    visibilities: root.visibilities,
-                    volume: root.volume,
-                    muted: root.muted,
-                    sourceVolume: root.sourceVolume,
-                    sourceMuted: root.sourceMuted,
-                    brightness: root.brightness
-                });
-            } else {
+            if (active)
+                loadContent();
+            else
                 source = "";
-            }
         }
 
         Binding {

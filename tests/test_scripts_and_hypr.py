@@ -229,6 +229,7 @@ def test_pipewire_wireplumber_and_hypr_config_invariants():
     assert 'kbTodoWs' in vars_txt and 'SUPER + ALT + T' in vars_txt
     assert 'kbRecordSound' in vars_txt and 'SUPER + ALT + R' in vars_txt
     assert "locked_repeating" in kb_txt and "XF86MonBrightnessUp" in kb_txt
-    assert "XF86AudioMicMute" in kb_txt and "toggleSourceMute" in kb_txt
+    assert "XF86AudioMicMute" in kb_txt and "caelestia:micMute" in kb_txt
+    assert "XF86AudioRaiseVolume" in kb_txt and "caelestia:volumeUp" in kb_txt
     assert "pgrep -x quickshell.real" in kb_txt
     assert len(re.findall(r'vars\.kb(?:TodoWs|RecordSound)\b', kb_txt)) == 2

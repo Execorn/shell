@@ -7,6 +7,7 @@ import Quickshell.Services.Pipewire
 import Caelestia
 import Caelestia.Config
 import Caelestia.Services
+import qs.components.misc
 
 Singleton {
     id: root
@@ -195,6 +196,16 @@ Singleton {
         }
     }
 
+    function enforceMicSourceUnattenuated(): void {
+        const dSource = Pipewire ? Pipewire.defaultAudioSource : null;
+        if (isNodeValid(dSource) && dSource.name === "riced_microphone_source" && dSource.audio) {
+            if (Math.abs(dSource.audio.volume - 1.0) > 0.01 || dSource.audio.muted) {
+                dSource.audio.muted = false;
+                dSource.audio.volume = 1.0;
+            }
+        }
+    }
+
     property var pendingVolumeCmd: null
     function enqueueVolumeCmd(cmd: var): void {
         if (volumeSetProc.running) {
@@ -221,20 +232,26 @@ Singleton {
         if (typeof newVolume !== "number" || !isFinite(newVolume))
             return;
 
-        const volClamped = Math.max(0, Math.min(GlobalConfig.services.maxVolume, newVolume));
-        const dSink = Pipewire ? Pipewire.defaultAudioSink : null;
-        const isVirtual = isNodeValid(dSink) && isVirtualNode(dSink);
+        const maxVol = (newVolume < volume && volume > GlobalConfig.services.maxVolume) ? volume : GlobalConfig.services.maxVolume;
+        const volRounded = Math.round(Math.max(0, Math.min(maxVol, newVolume)) * 100) / 100;
 
-        if (!isVirtual && isNodeValid(sink) && sink.audio) {
+        if (isNodeValid(sink) && sink.audio && !isVirtualNode(sink)) {
+            root.customVolume = -1;
+            root.customMuted = -1;
+            customStateTimer.stop();
             sink.audio.muted = false;
-            sink.audio.volume = volClamped;
-        } else if (isVirtual) {
-            const targetId = root.physicalDriverId !== -1 ? root.physicalDriverId : (isNodeValid(sink) ? sink.id : -1);
-            if (targetId !== -1) {
-                enqueueVolumeCmd(["wpctl", "set-volume", targetId.toString(), volClamped.toFixed(2)]);
-                root.customVolume = volClamped;
-                root.customMuted = 0;
-                customStateTimer.restart();
+            sink.audio.volume = volRounded;
+        } else {
+            const dSink = Pipewire ? Pipewire.defaultAudioSink : null;
+            const isVirtual = isNodeValid(dSink) && isVirtualNode(dSink);
+            if (isVirtual) {
+                const targetId = root.physicalDriverId !== -1 ? root.physicalDriverId : (isNodeValid(sink) ? sink.id : -1);
+                if (targetId !== -1) {
+                    enqueueVolumeCmd(["sh", "-c", "wpctl set-mute \"$1\" 0 && wpctl set-volume \"$1\" \"$2\"", "_", targetId.toString(), volRounded.toFixed(2)]);
+                    root.customVolume = volRounded;
+                    root.customMuted = 0;
+                    customStateTimer.restart();
+                }
             }
         }
 
@@ -242,11 +259,13 @@ Singleton {
     }
 
     function incrementVolume(amount: var): void {
-        setVolume(volume + (amount || GlobalConfig.services.audioIncrement));
+        const step = (typeof amount === "number" && isFinite(amount)) ? amount : GlobalConfig.services.audioIncrement;
+        setVolume(Math.round((volume + step) * 100) / 100);
     }
 
     function decrementVolume(amount: var): void {
-        setVolume(volume - (amount || GlobalConfig.services.audioIncrement));
+        const step = (typeof amount === "number" && isFinite(amount)) ? amount : GlobalConfig.services.audioIncrement;
+        setVolume(Math.round((volume - step) * 100) / 100);
     }
 
     function toggleMute(): void {
@@ -884,10 +903,20 @@ except Exception as e:
     }
 
     function setStreamMuted(stream: var, mutedState: bool): void {
-        const dSink = Pipewire ? Pipewire.defaultAudioSink : null;
-        const isVirtual = isNodeValid(dSink) && isVirtualNode(dSink);
         const isDefaultSink = (stream !== null && stream === root.sink);
 
+        if (isNodeValid(stream) && stream.audio && !isVirtualNode(stream)) {
+            if (isDefaultSink) {
+                root.customMuted = -1;
+                if (root.customVolume === -1)
+                    customStateTimer.stop();
+            }
+            stream.audio.muted = mutedState;
+            return;
+        }
+
+        const dSink = Pipewire ? Pipewire.defaultAudioSink : null;
+        const isVirtual = isNodeValid(dSink) && isVirtualNode(dSink);
         if (isDefaultSink && isVirtual) {
             const targetId = root.physicalDriverId !== -1 ? root.physicalDriverId : (isNodeValid(root.sink) ? root.sink.id : -1);
             if (targetId !== -1) {
@@ -1248,6 +1277,19 @@ except Exception as e:
     }
 
     Connections {
+        target: (Pipewire && Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.ready && Pipewire.defaultAudioSource.name === "riced_microphone_source") ? Pipewire.defaultAudioSource.audio : null
+        ignoreUnknownSignals: true
+
+        function onVolumeChanged(): void {
+            root.enforceMicSourceUnattenuated();
+        }
+
+        function onMutedChanged(): void {
+            root.enforceMicSourceUnattenuated();
+        }
+    }
+
+    Connections {
         ignoreUnknownSignals: true
 
         function onDefaultAudioSinkChanged(): void {
@@ -1285,6 +1327,38 @@ except Exception as e:
         id: beatTracker
     }
 
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "volumeUp"
+        description: "Increase volume"
+        onPressed: root.incrementVolume()
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "volumeDown"
+        description: "Decrease volume"
+        onPressed: root.decrementVolume()
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "volumeMute"
+        description: "Toggle output mute"
+        onPressed: root.toggleMute()
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "micMute"
+        description: "Toggle microphone mute"
+        onPressed: root.toggleSourceMute()
+    }
+
     IpcHandler {
         function cycleOutput(): void {
             root.cycleNextAudioOutput();
@@ -1296,6 +1370,14 @@ except Exception as e:
 
         function toggleMute(): void {
             root.toggleMute();
+        }
+
+        function volumeUp(): void {
+            root.incrementVolume();
+        }
+
+        function volumeDown(): void {
+            root.decrementVolume();
         }
 
         function toggleSourceMute(): void {
