@@ -92,7 +92,7 @@ StyledRect {
                         icon: "screenshot_region"
                         text: qsTr("Record region")
                         activeText: qsTr("Region")
-                        onClicked: Recorder.start(["-r"])
+                        onClicked: Recorder.start(["region"])
                     },
                     MenuItem {
                         icon: "select_to_speak"
@@ -104,7 +104,7 @@ StyledRect {
                         icon: "volume_up"
                         text: qsTr("Record region with sound")
                         activeText: qsTr("Region")
-                        onClicked: Recorder.start(["-sr"])
+                        onClicked: Recorder.start(["-s", "region"])
                     }
                 ]
             }

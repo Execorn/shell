@@ -223,7 +223,7 @@ def main():
                         json.dump(cur_scheme, sf)
             except Exception:
                 pass
-        subprocess.run(["caelestia", "wallpaper", "--no-smart", "-f", wallpaper_path], check=True)
+        subprocess.run(["caelestia", "wallpaper", "set", "--no-smart", wallpaper_path], check=True)
     else:
         print("Neither matugen nor caelestia available. Running custom Pillow clustering fallback...")
         try:
